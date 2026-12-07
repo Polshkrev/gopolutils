@@ -1,6 +1,9 @@
 package collections
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/Polshkrev/gopolutils"
 )
 
@@ -135,4 +138,23 @@ func (mapping Map[_, _]) Size() gopolutils.Size {
 // Returns true if the length of the underlying data and the size of the map is equal to 0.
 func (mapping Map[_, _]) IsEmpty() bool {
 	return len(mapping.items) == 0 && mapping.size == 0
+}
+
+// Represent the [Map] as a string.
+// Returns a string representation of the [Map].
+func (mapping Map[Key, Value]) String() string {
+	var result strings.Builder
+	var items []Pair[Key, Value] = mapping.Collect()
+	result.WriteRune('{')
+	var index int
+	for index = range items {
+		if index > 0 {
+			result.WriteRune(',')
+			result.WriteRune(' ')
+		}
+		var pair Pair[Key, Value] = items[index]
+		fmt.Fprintf(&result, "%+#v: %+#v", pair.first, pair.second)
+	}
+	result.WriteRune('}')
+	return result.String()
 }

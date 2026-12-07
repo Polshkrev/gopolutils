@@ -1,5 +1,10 @@
 package collections
 
+import (
+	"fmt"
+	"strings"
+)
+
 // Representation of a pair — or de facto tuple — structure.
 type Pair[First any, Second any] struct {
 	first  First
@@ -57,4 +62,14 @@ func (pair *Pair[First, Second]) Flip() *Pair[Second, First] {
 // Returns a pointer to each of the properties in the pair.
 func (pair *Pair[First, Second]) Items() (*First, *Second) {
 	return &pair.first, &pair.second
+}
+
+// Represent the [Pair] as a string.
+// Returns a string representation of the [Pair].
+func (pair Pair[First, Second]) String() string {
+	var result strings.Builder
+	result.WriteRune('(')
+	fmt.Fprintf(&result, "%+v, %+v", pair.first, pair.second)
+	result.WriteRune(')')
+	return result.String()
 }
