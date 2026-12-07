@@ -1,6 +1,9 @@
 package collections
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/Polshkrev/gopolutils"
 )
 
@@ -107,4 +110,21 @@ func (array Array[_]) Size() gopolutils.Size {
 // Returns true if the length of the data and the size of the array are equal to 0.
 func (array Array[_]) IsEmpty() bool {
 	return len(array.items) == 0 && array.size == 0
+}
+
+// Represent the [Array] as a string.
+// Returns a string representation of the [Array].
+func (array Array[Type]) String() string {
+	var result strings.Builder
+	var items []Type = array.Collect()
+	result.WriteRune('[')
+	var index int
+	for index = range items {
+		if index > 0 {
+			result.WriteString(", ")
+		}
+		fmt.Fprintf(&result, "%+v", items[index])
+	}
+	result.WriteRune(']')
+	return result.String()
 }

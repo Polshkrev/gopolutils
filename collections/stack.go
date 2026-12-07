@@ -1,6 +1,9 @@
 package collections
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/Polshkrev/gopolutils"
 )
 
@@ -138,4 +141,22 @@ func (stack *Stack[Type]) Items() *[]Type {
 // Returns the size of the stack as an unsigned 64-bit integer.
 func (stack Stack[_]) Size() gopolutils.Size {
 	return stack.size
+}
+
+// Represent the [Stack] as a string.
+// Returns a string representation of the [Stack].
+func (stack Stack[Type]) String() string {
+	var result strings.Builder
+	var items []Type = stack.Collect()
+	result.WriteRune('[')
+	var index int
+	for index = len(items) - 1; index >= 0; index-- {
+		fmt.Fprintf(&result, "%+v", items[index])
+		if index > 0 {
+			result.WriteRune(',')
+			result.WriteRune(' ')
+		}
+	}
+	result.WriteRune(']')
+	return result.String()
 }

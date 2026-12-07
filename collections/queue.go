@@ -1,6 +1,11 @@
 package collections
 
-import "github.com/Polshkrev/gopolutils"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Polshkrev/gopolutils"
+)
 
 var _ Collection[any] = (*Queue[any])(nil)
 var _ Iterable[any] = (*Queue[any])(nil)
@@ -132,4 +137,21 @@ func (queue Queue[_]) IsEmpty() bool {
 // Returns the size of the queue as an unsigned 64-bit integer.
 func (queue Queue[_]) Size() gopolutils.Size {
 	return queue.size
+}
+
+// Represent the [Queue] as a string.
+// Returns a string representation of the [Queue].
+func (queue Queue[Type]) String() string {
+	var result strings.Builder
+	var items []Type = queue.Collect()
+	result.WriteRune('[')
+	var index int
+	for index = range items {
+		if index > 0 {
+			result.WriteString(", ")
+		}
+		fmt.Fprintf(&result, "%+v", items[index])
+	}
+	result.WriteRune(']')
+	return result.String()
 }
