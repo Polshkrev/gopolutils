@@ -1,6 +1,11 @@
 package collections
 
-import "github.com/Polshkrev/gopolutils"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Polshkrev/gopolutils"
+)
 
 var _ Collection[any] = (*Queue[any])(nil)
 var _ Iterable[any] = (*Queue[any])(nil)
@@ -39,7 +44,7 @@ func (queue *Queue[Type]) Extend(items View[Type]) {
 // Returns a pointer to data stored in the queue at the given index.
 // If the queue is empty, a [gopolutils.ValueError] is returned with a nil data pointer.
 // If the index is greater than the size of the queue, an [gopolutils.OutOfRangeError] is returned with a nil data pointer.
-func (queue Queue[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
+func (queue *Queue[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
 	if queue.IsEmpty() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "Can not access an empty queue at index %d.", index)
 	} else if index >= queue.size {
@@ -112,7 +117,7 @@ func (queue Queue[Type]) Collect() []Type {
 
 // Get a pointer to the slice of the queue.
 // Returns a mutable pointer to the underlying data within the queue.
-func (queue Queue[Type]) Items() *[]Type {
+func (queue *Queue[Type]) Items() *[]Type {
 	return &queue.items
 }
 
@@ -132,4 +137,21 @@ func (queue Queue[_]) IsEmpty() bool {
 // Returns the size of the queue as an unsigned 64-bit integer.
 func (queue Queue[_]) Size() gopolutils.Size {
 	return queue.size
+}
+
+// Represent the [Queue] as a string.
+// Returns a string representation of the [Queue].
+func (queue Queue[Type]) String() string {
+	var result strings.Builder
+	var items []Type = queue.Collect()
+	result.WriteRune('[')
+	var index int
+	for index = range items {
+		if index > 0 {
+			result.WriteString(", ")
+		}
+		fmt.Fprintf(&result, "%+v", items[index])
+	}
+	result.WriteRune(']')
+	return result.String()
 }

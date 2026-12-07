@@ -1,6 +1,9 @@
 package collections
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/Polshkrev/gopolutils"
 )
 
@@ -41,7 +44,7 @@ func (array *Array[Type]) Extend(items View[Type]) {
 // Returns a pointer to the data in the collection at the given index.
 // If the array is empty, a [gopolutils.ValueError] is returned with a nil data pointer.
 // If the given index is greater than the size of the array, an [gopolutils.OutOfRangeError] is returned with a nil data pointer.
-func (array Array[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
+func (array *Array[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
 	if array.IsEmpty() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "Can not access an empty array at index %d.", index)
 	} else if index >= array.size {
@@ -81,7 +84,7 @@ func (array *Array[Type]) Remove(index gopolutils.Size) *gopolutils.Exception {
 
 // Access the underlying data of the array.
 // Returns a mutable pointer to the data stored in the array.
-func (array Array[Type]) Items() *[]Type {
+func (array *Array[Type]) Items() *[]Type {
 	return &array.items
 }
 
@@ -107,4 +110,21 @@ func (array Array[_]) Size() gopolutils.Size {
 // Returns true if the length of the data and the size of the array are equal to 0.
 func (array Array[_]) IsEmpty() bool {
 	return len(array.items) == 0 && array.size == 0
+}
+
+// Represent the [Array] as a string.
+// Returns a string representation of the [Array].
+func (array Array[Type]) String() string {
+	var result strings.Builder
+	var items []Type = array.Collect()
+	result.WriteRune('[')
+	var index int
+	for index = range items {
+		if index > 0 {
+			result.WriteString(", ")
+		}
+		fmt.Fprintf(&result, "%+v", items[index])
+	}
+	result.WriteRune(']')
+	return result.String()
 }

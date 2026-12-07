@@ -1,6 +1,9 @@
 package collections
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/Polshkrev/gopolutils"
 )
 
@@ -9,7 +12,7 @@ var _ Iterable[Pair[any, any]] = (*Map[any, any])(nil)
 
 // A collection of key-value pairs.
 type Map[Key comparable, Value any] struct {
-	items map[Key]Value
+	items map[Key]*Value
 	size  gopolutils.Size
 }
 
@@ -17,7 +20,7 @@ type Map[Key comparable, Value any] struct {
 // Returns a pointer to a new empty map.
 func NewMap[Key comparable, Value any]() *Map[Key, Value] {
 	var mapping *Map[Key, Value] = new(Map[Key, Value])
-	mapping.items = make(map[Key]Value, 0)
+	mapping.items = make(map[Key]*Value, 0)
 	mapping.size = 0
 	return mapping
 }
@@ -29,7 +32,7 @@ func (mapping *Map[Key, Value]) Insert(key Key, value Value) *gopolutils.Excepti
 	if mapping.HasKey(key) {
 		return gopolutils.NewNamedException(gopolutils.KeyError, "Key '%v' already exists.", key)
 	}
-	mapping.items[key] = value
+	mapping.items[key] = &value
 	mapping.size++
 	return nil
 }
@@ -38,14 +41,14 @@ func (mapping *Map[Key, Value]) Insert(key Key, value Value) *gopolutils.Excepti
 // Returns a pointer to the data stored at the given key.
 // If the map is empty, a [gopolutils.ValueError] is returned with a nil data pointer.
 // If the key is not in the map, a [gopolutils.KeyError] is returned with a nil data pointer.
-func (mapping Map[Key, Value]) At(key Key) (*Value, *gopolutils.Exception) {
+func (mapping *Map[Key, Value]) At(key Key) (*Value, *gopolutils.Exception) {
 	if mapping.IsEmpty() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "Can not access an empty map at key '%+v'.", key)
 	} else if !mapping.HasKey(key) {
 		return nil, gopolutils.NewNamedException(gopolutils.KeyError, "Key '%+v' does not exist.", key)
 	}
-	var value Value = mapping.items[key]
-	return &value, nil
+	// var value Value = mapping.items[key]
+	return mapping.items[key], nil
 }
 
 // Update a value within the mapping.
@@ -58,7 +61,7 @@ func (mapping *Map[Key, Value]) Update(key Key, value Value) *gopolutils.Excepti
 	} else if !mapping.HasKey(key) {
 		return gopolutils.NewNamedException(gopolutils.KeyError, "Key '%+v' does not exist.", key)
 	}
-	mapping.items[key] = value
+	mapping.items[key] = &value
 	return nil
 }
 
@@ -77,9 +80,9 @@ func (mapping Map[Key, _]) Keys() []Key {
 // Returns a slice of unique values within the map.
 func (mapping Map[_, Value]) Values() []Value {
 	var values []Value = make([]Value, 0)
-	var value Value
+	var value *Value
 	for _, value = range mapping.items {
-		values = append(values, value)
+		values = append(values, *value)
 	}
 	return values
 }
@@ -104,9 +107,9 @@ func (mapping *Map[Key, _]) Remove(key Key) *gopolutils.Exception {
 func (mapping Map[Key, Value]) Collect() []Pair[Key, Value] {
 	var result []Pair[Key, Value] = make([]Pair[Key, Value], 0, mapping.size)
 	var key Key
-	var value Value
+	var value *Value
 	for key, value = range mapping.items {
-		result = append(result, *NewPair(key, value))
+		result = append(result, *NewPair(key, *value))
 	}
 	return result
 }
@@ -135,4 +138,23 @@ func (mapping Map[_, _]) Size() gopolutils.Size {
 // Returns true if the length of the underlying data and the size of the map is equal to 0.
 func (mapping Map[_, _]) IsEmpty() bool {
 	return len(mapping.items) == 0 && mapping.size == 0
+}
+
+// Represent the [Map] as a string.
+// Returns a string representation of the [Map].
+func (mapping Map[Key, Value]) String() string {
+	var result strings.Builder
+	var items []Pair[Key, Value] = mapping.Collect()
+	result.WriteRune('{')
+	var index int
+	for index = range items {
+		if index > 0 {
+			result.WriteRune(',')
+			result.WriteRune(' ')
+		}
+		var pair Pair[Key, Value] = items[index]
+		fmt.Fprintf(&result, "%+#v: %+#v", pair.first, pair.second)
+	}
+	result.WriteRune('}')
+	return result.String()
 }

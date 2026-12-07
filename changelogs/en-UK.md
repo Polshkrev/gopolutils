@@ -1,4 +1,12 @@
 # Changelog
+## v1.45.0 - 2026-12-07
+`Added`
+- `collections`
+    - Added the `String` method for the `Array` type.
+    - Added the `String` method for the `Map` type.
+    - Added the `String` method for the `Stack` type.
+    - Added the `String` method for the `Queue` type.
+    - Added the `String` method for the `Pair` type.
 ## v1.44.0 - 2026-11-02
 `Added`
 - `collections`
