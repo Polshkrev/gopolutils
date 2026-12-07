@@ -41,7 +41,7 @@ func (stack *Stack[Type]) Extend(items View[Type]) {
 // Returns a pointer to the data stored on the stack at the given index.
 // If the stack is evaluated to be empty, a [gopolutils.ValueError] is returned with a nil data pointer.
 // If the index is greater than the size of the stack, an [gopolutils.OutOfRangeError] is returned with a nil data pointer.
-func (stack Stack[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
+func (stack *Stack[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
 	if stack.IsEmpty() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "Can not access an empty stack at index %d.", index)
 	} else if index >= stack.size {
@@ -107,8 +107,7 @@ func (stack *Stack[Type]) Peek() (*Type, *gopolutils.Exception) {
 	if stack.IsEmpty() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "Can not peek from an empty stack.")
 	}
-	var index int = len(stack.items) - 1
-	return &stack.items[index], nil
+	return &stack.items[len(stack.items)-1], nil
 }
 
 // Obtain an stack over the data of the collection.
@@ -131,7 +130,7 @@ func (stack Stack[Type]) Collect() []Type {
 
 // Get a pointer to a slice of the data within stack.
 // Returns a mutable pointer to the underlying data within the stack.
-func (stack Stack[Type]) Items() *[]Type {
+func (stack *Stack[Type]) Items() *[]Type {
 	return &stack.items
 }
 

@@ -29,7 +29,7 @@ func NewDoublyLinkedList[Type any]() *DoublyLinkedList[Type] {
 
 // Obtain a pointer to the head of the list.
 // Returns a pointer to the head of the list.
-func (list DoublyLinkedList[Type]) Head() *Node[Type] {
+func (list *DoublyLinkedList[Type]) Head() *Node[Type] {
 	return list.head
 }
 
@@ -46,7 +46,7 @@ func (list *DoublyLinkedList[Type]) SetHead(node *Node[Type]) {
 
 // Obtain a pointer to the tail of the list.
 // Returns a pointer to the tail of the list.
-func (list DoublyLinkedList[Type]) Tail() *Node[Type] {
+func (list *DoublyLinkedList[Type]) Tail() *Node[Type] {
 	return list.tail
 }
 

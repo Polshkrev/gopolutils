@@ -41,7 +41,7 @@ func (array *Array[Type]) Extend(items View[Type]) {
 // Returns a pointer to the data in the collection at the given index.
 // If the array is empty, a [gopolutils.ValueError] is returned with a nil data pointer.
 // If the given index is greater than the size of the array, an [gopolutils.OutOfRangeError] is returned with a nil data pointer.
-func (array Array[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
+func (array *Array[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
 	if array.IsEmpty() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "Can not access an empty array at index %d.", index)
 	} else if index >= array.size {
@@ -81,7 +81,7 @@ func (array *Array[Type]) Remove(index gopolutils.Size) *gopolutils.Exception {
 
 // Access the underlying data of the array.
 // Returns a mutable pointer to the data stored in the array.
-func (array Array[Type]) Items() *[]Type {
+func (array *Array[Type]) Items() *[]Type {
 	return &array.items
 }
 

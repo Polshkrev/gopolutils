@@ -52,45 +52,38 @@ func (list *LinkedList[Type]) Extend(items View[Type]) {
 // Returns a pointer to the data stored at the given idex of the list.
 // If the list is evaluated to empty, a [gopolutils.ValueError] is returned with a nil data pointer.
 // If the given index is greater than or equal to the size of the list, a [gopolutils.ValueError] is returned with a nil data pointer.
-func (list LinkedList[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
+func (list *LinkedList[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
 	if list.IsEmpty() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "Can not access an empty list at index %d.", index)
 	} else if index >= list.size {
 		return nil, gopolutils.NewNamedException(gopolutils.IndexError, "Can not access list of size %d at index %d.", list.size, index)
 	}
-
 	var node *SingleNode[Type] = list.head
-
 	for range index {
 		node = node.next
 	}
-
 	return node.Data(), nil
 }
 
 func (list LinkedList[Type]) Collect() []Type {
 	var items []Type = make([]Type, 0, list.size)
 	var node *SingleNode[Type] = list.head
-
 	for node != nil {
 		items = append(items, node.data)
 		node = node.next
 	}
-
 	return items
 }
 
 // Obtain a mutable pointer to the data stored within the list.
 // Returns a mutable pointer to the data stored within the list.
-func (list LinkedList[Type]) Items() *[]Type {
+func (list *LinkedList[Type]) Items() *[]Type {
 	var items []Type = make([]Type, 0, list.size)
 	var node *SingleNode[Type] = list.head
-
 	for node != nil {
 		items = append(items, node.data)
 		node = node.next
 	}
-
 	return &items
 }
 
@@ -124,16 +117,13 @@ func (list *LinkedList[Type]) Remove(index gopolutils.Size) *gopolutils.Exceptio
 		list.size--
 		return nil
 	}
-
 	var previous *SingleNode[Type] = list.head
 	var i gopolutils.Size
 	for i = 1; i < index; i++ {
 		previous = previous.next
 	}
-
 	previous.next = previous.next.next
 	list.size--
-
 	return nil
 }
 
@@ -152,7 +142,7 @@ func (list LinkedList[Type]) String() string {
 	var last *SingleNode[Type] = list.head
 	var buffer strings.Builder = strings.Builder{}
 	buffer.WriteString("[")
-	buffer.WriteString(fmt.Sprintf("%v", last.data))
+	fmt.Fprintf(&buffer, "%v", last.data)
 	for last.next != nil {
 		last = last.next
 		fmt.Fprintf(&buffer, ", %v", last.data)
@@ -175,6 +165,6 @@ func (list LinkedList[Type]) Size() gopolutils.Size {
 
 // Obtain a pointer to the head of the list.
 // Returns a pointer to the head of the list.
-func (list LinkedList[Type]) Head() *SingleNode[Type] {
+func (list *LinkedList[Type]) Head() *SingleNode[Type] {
 	return list.head
 }
