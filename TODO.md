@@ -7,4 +7,3 @@
 
 `collections`
 - [ ] Add a capacity to the `Deque`.
-- [ ] Add an `IsFull` method to the `Sized` interface.
