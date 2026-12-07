@@ -41,9 +41,10 @@ func (set *Set[Type]) Append(item Type) {
 // Append multiple items to the set.
 // If the set can not insert the item, this is a critical error that should not happen in most cicumstances, so — as a precaution — an error is printed to standard error and the programme exists.
 func (set *Set[Type]) Extend(items View[Type]) {
+	var values []Type = items.Collect()
 	var i int
-	for i = range items.Collect() {
-		var item Type = items.Collect()[i]
+	for i = range values {
+		var item Type = values[i]
 		set.Append(item)
 	}
 }
@@ -52,7 +53,7 @@ func (set *Set[Type]) Extend(items View[Type]) {
 // Access the data stored at a given index within the set.
 // If the set is empty, a [gopolutils.ValueError] is returned.
 // If the index is greater than the size of the set, an [gopolutils.OutOfRangeError] is returned with a nil data pointer.
-func (set Set[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
+func (set *Set[Type]) At(index gopolutils.Size) (*Type, *gopolutils.Exception) {
 	return nil, gopolutils.NewNamedException(gopolutils.NotImplementedError, "Can not access a set by index.")
 }
 
@@ -102,9 +103,7 @@ func (set *Set[Type]) Discard(item Type) {
 	}
 	var except *gopolutils.Exception = set.items.Remove(item)
 	if except != nil {
-		// Critical error. This should be covered by the contains check, but just in case.
-		fmt.Fprintln(os.Stderr, except.Error())
-		os.Exit(1)
+		panic(except) // Critical error. This *should* be covered by the contains check, but just in case.
 	}
 }
 
@@ -122,17 +121,19 @@ func (set Set[Type]) Contains(item Type) bool {
 
 // Access the underlying data of the set.
 // Returns a mutable pointer to a map representing the underlying data of the set.
-func (set Set[Type]) Items() *[]Type {
+func (set *Set[Type]) Items() *[]Type {
 	var keys []Type = set.items.Keys()
 	return &keys
 }
 
 // Determine the difference between set and a given set operand.
 // Returns a pointer to a new set that contains all the unique items that were contained within operand but not the original set.
-func (set Set[Type]) Difference(other Set[Type]) *Set[Type] {
+func (set *Set[Type]) Difference(other Set[Type]) *Set[Type] {
 	var new *Set[Type] = NewSet[Type]()
-	var item Type
-	for _, item = range other.Collect() {
+	var items []Type = other.Collect()
+	var index int
+	for index = range items {
+		var item Type = items[index]
 		if set.Contains(item) {
 			continue
 		}
@@ -143,10 +144,12 @@ func (set Set[Type]) Difference(other Set[Type]) *Set[Type] {
 
 // Determine the intersection between the set and a given set operand.
 // Returns a pointer to a new set that contains all the unique items that were contained within both the original set and the operand.
-func (set Set[Type]) Intersection(other Set[Type]) *Set[Type] {
+func (set *Set[Type]) Intersection(other Set[Type]) *Set[Type] {
 	var new *Set[Type] = NewSet[Type]()
-	var item Type
-	for _, item = range other.Collect() {
+	var items []Type = other.Collect()
+	var index int
+	for index = range other.Collect() {
+		var item Type = items[index]
 		if !set.Contains(item) {
 			continue
 		}
@@ -174,7 +177,7 @@ func (set *Set[Type]) From(collection View[Type]) {
 
 // Transfer the data within the set to a linear array.
 // Returns a collection containing all the elements within the set.
-func (set Set[Type]) Into() Collection[Type] {
+func (set *Set[Type]) Into() Collection[Type] {
 	var array *Array[Type] = NewArray[Type]()
 	array.Extend(set)
 	return array
@@ -189,16 +192,16 @@ func (set Set[Type]) Iterator() *Iterator[Type] {
 // Render a string representation of the set.
 // Returns a string representation of the set.
 func (set Set[Type]) String() string {
-	var item Type
-	var buffer strings.Builder = strings.Builder{}
-	buffer.WriteString("{")
-	var first bool = true
-	for _, item = range set.Collect() {
-		if !first {
-			buffer.WriteString(",")
+	var buffer strings.Builder
+	buffer.WriteRune('{')
+	var index int
+	var items []Type = set.Collect()
+	for index = range items {
+		if index > 0 {
+			buffer.WriteRune(',')
+			buffer.WriteRune(' ')
 		}
-		first = false
-		fmt.Fprintf(&buffer, "%v", item)
+		fmt.Fprintf(&buffer, "%+v", items[index])
 	}
 	buffer.WriteString("}")
 	return buffer.String()
