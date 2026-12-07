@@ -33,13 +33,13 @@ func (node *SingleNode[Type]) SetNext(next *SingleNode[Type]) {
 
 // Obtain the data of the node.
 // Returns the data of the node.
-func (node SingleNode[Type]) Data() *Type {
+func (node *SingleNode[Type]) Data() *Type {
 	return &node.data
 }
 
 // Obtain the node with which the node has been linked.
-// IF the
-func (node SingleNode[Type]) Next() (*SingleNode[Type], *gopolutils.Exception) {
+// If the node does not have a next node, a [gopolutils.ValueError] is returned with a nil data pointer.
+func (node *SingleNode[Type]) Next() (*SingleNode[Type], *gopolutils.Exception) {
 	if node.HasNext() {
 		return nil, gopolutils.NewNamedException(gopolutils.ValueError, "No next node has been defined.")
 	}
