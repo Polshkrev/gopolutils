@@ -193,9 +193,10 @@ func getRelativePath(root, target *Path) *Path {
 
 // Append a given relative [Entry] path to the given destination [Directory].
 func assignRelative(destination *Directory, entries collections.View[*Entry]) {
-	var i gopolutils.Size
-	for i = range collections.Enumerate(entries) {
-		var entry *Entry = entries.Collect()[i]
+	var items []*Entry = entries.Collect()
+	var i int
+	for i = range items {
+		var entry *Entry = items[i]
 		var path *Path = destination.Root().Join(*entry.Path())
 		var absolute *Path = gopolutils.Must(path.Absolute())
 		var item *Entry = NewEntry(absolute)
@@ -208,9 +209,10 @@ func assignRelative(destination *Directory, entries collections.View[*Entry]) {
 // Returns a [collections.View] of [Entry]s based on the relative [Path] from the directory's root.
 func relativeCopyDirectory(base Directory) collections.View[*Entry] {
 	var result collections.Collection[*Entry] = collections.NewArray[*Entry]()
-	var i gopolutils.Size
-	for i = range collections.Enumerate(base.entries) {
-		var entry *Entry = base.Collect()[i]
+	var entries []*Entry = base.Collect()
+	var i int
+	for i = range entries {
+		var entry *Entry = entries[i]
 		var path *Path = getRelativePath(base.Root(), entry.Path())
 		var item *Entry = NewEntry(path)
 		item.SetType(entry.Type())
@@ -222,10 +224,12 @@ func relativeCopyDirectory(base Directory) collections.View[*Entry] {
 // Concurrently copy a given [Directory] to a destination [Directory].
 func copyDirectoryConcurrent(directory, destination Directory, exceptChannel chan<- *gopolutils.Exception) {
 	defer close(exceptChannel)
+	var entries []*Entry = directory.Collect()
+	var destinationEntries []*Entry = destination.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
-		var destinationEntry *Entry = destination.Collect()[i]
+	for i = range entries {
+		var item *Entry = entries[i]
+		var destinationEntry *Entry = destinationEntries[i]
 		var except *gopolutils.Exception = item.Copy(destinationEntry)
 		if except != nil {
 			exceptChannel <- except
@@ -246,7 +250,6 @@ func (directory Directory) Copy(destination *Directory) *gopolutils.Exception {
 			return except
 		}
 	}
-
 	var empty bool = destination.IsEmpty()
 	if empty {
 		var entries collections.View[*Entry] = relativeCopyDirectory(directory)
