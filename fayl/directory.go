@@ -138,40 +138,42 @@ func (directory Directory) Delete() *gopolutils.Exception {
 }
 
 // Concurrently walk a directory with a given root.
-func walkConcurrent(root string, paths chan<- []string, errorChannel chan<- error) {
+func walkConcurrent(root string, paths chan<- string) {
 	defer close(paths)
-	defer close(errorChannel)
-	var result []string = make([]string, 0)
 	var walkError error = filepath.WalkDir(root, func(path string, _ fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		} else if path == root {
 			return nil
 		}
-		result = append(result, path)
+		paths <- path
 		return nil
 	})
-	paths <- result
-	errorChannel <- walkError
+	if walkError != nil {
+		panic(gopolutils.NewNamedException(gopolutils.OSError, "%s", walkError.Error()))
+	}
 }
 
 // Recursively append each of the child entry paths to the directory.
-// If the entries can not be obtained, an [gopolutils.OSError] is returned.
+// If the root of the directory does not exist, a [gopolutils.FileNotFoundError] is returned.
+// If the type of the entry being read can not be obtained, a [gopolutils.IOError] is returned.
 func (directory *Directory) Read() *gopolutils.Exception {
-	var root string = directory.Root().String()
-	var pathsChannel chan []string = make(chan []string, 1)
-	var errorChannel chan error = make(chan error, 1)
-	go walkConcurrent(root, pathsChannel, errorChannel)
-	var paths []string = <-pathsChannel
-	var walkError error = <-errorChannel
-	if walkError != nil {
-		return gopolutils.NewNamedException(gopolutils.OSError, walkError.Error())
+	var root *Path = directory.Root()
+	if !root.Exists() {
+		return gopolutils.NewNamedException(gopolutils.FileNotFoundError, "The root of the directory '%s' does not exist.", root)
 	}
-	var i int
-	for i = range paths {
-		var path string = paths[i]
-		var entry *Entry = NewEntry(PathFrom(path))
-		entry.SetType(gopolutils.Must(assignType(entry.Path().String())))
+	var pathsChannel chan string = make(chan string, directory.Size())
+	go walkConcurrent(root.String(), pathsChannel)
+	var raw string
+	for raw = range pathsChannel {
+		var path *Path = PathFrom(raw)
+		var entryType EntryType
+		var except *gopolutils.Exception
+		entryType, except = assignType(raw)
+		if except != nil {
+			return except
+		}
+		var entry *Entry = NewEntryAs(entryType, path)
 		directory.Append(entry)
 	}
 	return nil
