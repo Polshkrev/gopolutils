@@ -107,9 +107,10 @@ func (directory Directory) Root() *Path {
 // If the entry already exists on the filesystem, a [gopolutils.FileExistsError] is returned.
 // If the entry can not be created, an [gopolutils.IOError] is returned.
 func (directory Directory) Create() *gopolutils.Exception {
+	var entries []*Entry = directory.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
+	for i = range entries {
+		var item *Entry = entries[i]
 		var except *gopolutils.Exception = item.Create()
 		if except != nil {
 			return except
