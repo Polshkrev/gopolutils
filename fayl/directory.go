@@ -70,10 +70,23 @@ func (directory Directory) Size() gopolutils.Size {
 // Obtain the byte size of the directory.
 // Returns a [Size] of each of the entries in the directory.
 func (directory Directory) ByteSize() Size {
-	var size gopolutils.Size = 0
-	var i int
-	for i = range directory.Collect() {
-		size += directory.Collect()[i].ByteSize().Size()
+	var size gopolutils.Size
+	var walkError error = filepath.WalkDir(directory.Root().String(), func(_ string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		} else if entry.IsDir() {
+			return nil
+		}
+		var info fs.FileInfo
+		info, err = entry.Info()
+		if err != nil {
+			return err
+		}
+		size += gopolutils.Size(info.Size())
+		return nil
+	})
+	if walkError != nil {
+		panic(gopolutils.NewNamedException(gopolutils.IOError, "%s", walkError.Error()))
 	}
 	return *SizeFromBytes(size)
 }
