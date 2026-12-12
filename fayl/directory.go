@@ -125,9 +125,10 @@ func (directory Directory) Create() *gopolutils.Exception {
 // If the entry is a file and the file can not be removed, an [gopolutils.IOError] is returned.
 // If the entry is a directory and the directory can not be removed, an [gopolutils.IOError] is returned.
 func (directory Directory) Delete() *gopolutils.Exception {
+	var entries []*Entry = directory.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
+	for i = range entries {
+		var item *Entry = entries[i]
 		var except *gopolutils.Exception = item.Remove()
 		if except != nil {
 			return except
