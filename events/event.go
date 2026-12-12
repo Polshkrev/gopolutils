@@ -40,9 +40,10 @@ func Post(eventType EventType, data any) {
 		return
 	}
 	var subscribedEvents *collections.Collection[Event] = gopolutils.Must(events.At(eventType))
+	var collected []Event = (*subscribedEvents).Collect()
 	var i int
-	for i = range (*subscribedEvents).Collect() {
-		var subscribedEvent Event = (*subscribedEvents).Collect()[i]
+	for i = range collected {
+		var subscribedEvent Event = collected[i]
 		subscribedEvent(data)
 	}
 }
@@ -58,8 +59,9 @@ func Manager() EventManager {
 func Events(eventType EventType) collections.View[Event] {
 	var i int
 	var result collections.View[Event]
-	for i = range events.Collect() {
-		var bucket collections.Pair[EventType, collections.Collection[Event]] = events.Collect()[i]
+	var subscribedEvents []collections.Pair[EventType, collections.Collection[Event]] = events.Collect()
+	for i = range subscribedEvents {
+		var bucket collections.Pair[EventType, collections.Collection[Event]] = subscribedEvents[i]
 		if bucket.First() != eventType {
 			continue
 		}
