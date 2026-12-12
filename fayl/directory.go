@@ -259,10 +259,11 @@ func (directory Directory) Copy(destination *Directory) *gopolutils.Exception {
 // Returns a representation of the directory as a string.
 func (directory Directory) String() string {
 	var buffer *strings.Builder = &strings.Builder{}
+	var entries []*Entry = directory.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
-		fmt.Fprintf(buffer, "%s%c%s - %s\n", directory.Root(), filepath.Separator, item.Path(), item.Type())
+	for i = range entries {
+		var item *Entry = entries[i]
+		fmt.Fprintf(buffer, "%s - %s\n", item.Path(), item.Type())
 	}
 	return buffer.String()
 }
