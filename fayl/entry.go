@@ -2,6 +2,7 @@ package fayl
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 
 	"github.com/Polshkrev/gopolutils"
@@ -12,8 +13,9 @@ import (
 type EntryType gopolutils.StringEnum
 
 const (
-	DirectoryType EntryType = "Directory"
-	FileType      EntryType = "File"
+	NoneType      EntryType = "None"      // A sentinel entry type.
+	DirectoryType EntryType = "Directory" // A directory entry type.
+	FileType      EntryType = "File"      // A file entry type.
 )
 
 // Representation of a file on the filesystem.
@@ -24,11 +26,21 @@ type Entry struct {
 }
 
 // Construct a new file entry based on a given [Path]. The path and therefore corresponding entry may be ephemeral.
-// Returns a pointer to a new entry with a given path.
+// Returns a pointer to a new entry with a given [Path].
 func NewEntry(path *Path) *Entry {
 	var entry *Entry = new(Entry)
 	entry.path = path
 	entry.kind = FileType
+	entry.content = safe.NewArray[byte]()
+	return entry
+}
+
+// Construct a new entry based on a given [EntryType] and [Path]. The path and therefore corresponding entry may be ephemeral.
+// Returns a pointer to a new [Entry] with a given [EntryType] and [Path].
+func NewEntryAs(entryType EntryType, path *Path) *Entry {
+	var entry *Entry = new(Entry)
+	entry.path = path
+	entry.kind = entryType
 	entry.content = safe.NewArray[byte]()
 	return entry
 }
@@ -261,12 +273,18 @@ func assignType(path string) (EntryType, *gopolutils.Exception) {
 	var infoError error
 	info, infoError = os.Stat(path)
 	if infoError != nil {
-		return FileType, gopolutils.NewNamedException(gopolutils.IOError, infoError.Error())
+		return NoneType, gopolutils.NewNamedException(gopolutils.IOError, infoError.Error())
 	}
-	if info.IsDir() {
+	var entryMode fs.FileMode = info.Mode()
+	var entryType fs.FileMode = entryMode.Type()
+	switch {
+	case entryType.IsDir():
 		return DirectoryType, nil
+	case entryType.IsRegular():
+		return FileType, nil
+	default:
+		return NoneType, nil
 	}
-	return FileType, nil
 }
 
 // Generic dispatch removal method.
@@ -337,7 +355,7 @@ func (entry Entry) ByteSize() Size {
 	var statError error
 	info, statError = os.Stat(entry.Path().String())
 	if statError != nil {
-		panic(statError)
+		panic(gopolutils.NewNamedException(gopolutils.IOError, statError.Error()))
 	}
 	return *SizeFromBytes(gopolutils.Size(info.Size()))
 }
