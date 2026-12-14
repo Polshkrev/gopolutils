@@ -70,10 +70,23 @@ func (directory Directory) Size() gopolutils.Size {
 // Obtain the byte size of the directory.
 // Returns a [Size] of each of the entries in the directory.
 func (directory Directory) ByteSize() Size {
-	var size gopolutils.Size = 0
-	var i int
-	for i = range directory.Collect() {
-		size += directory.Collect()[i].ByteSize().Size()
+	var size gopolutils.Size
+	var walkError error = filepath.WalkDir(directory.Root().String(), func(_ string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		} else if entry.IsDir() {
+			return nil
+		}
+		var info fs.FileInfo
+		info, err = entry.Info()
+		if err != nil {
+			return err
+		}
+		size += gopolutils.Size(info.Size())
+		return nil
+	})
+	if walkError != nil {
+		panic(gopolutils.NewNamedException(gopolutils.IOError, "%s", walkError.Error()))
 	}
 	return *SizeFromBytes(size)
 }
@@ -94,9 +107,10 @@ func (directory Directory) Root() *Path {
 // If the entry already exists on the filesystem, a [gopolutils.FileExistsError] is returned.
 // If the entry can not be created, an [gopolutils.IOError] is returned.
 func (directory Directory) Create() *gopolutils.Exception {
+	var entries []*Entry = directory.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
+	for i = range entries {
+		var item *Entry = entries[i]
 		var except *gopolutils.Exception = item.Create()
 		if except != nil {
 			return except
@@ -111,9 +125,10 @@ func (directory Directory) Create() *gopolutils.Exception {
 // If the entry is a file and the file can not be removed, an [gopolutils.IOError] is returned.
 // If the entry is a directory and the directory can not be removed, an [gopolutils.IOError] is returned.
 func (directory Directory) Delete() *gopolutils.Exception {
+	var entries []*Entry = directory.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
+	for i = range entries {
+		var item *Entry = entries[i]
 		var except *gopolutils.Exception = item.Remove()
 		if except != nil {
 			return except
@@ -123,40 +138,42 @@ func (directory Directory) Delete() *gopolutils.Exception {
 }
 
 // Concurrently walk a directory with a given root.
-func walkConcurrent(root string, paths chan<- []string, errorChannel chan<- error) {
+func walkConcurrent(root string, paths chan<- string) {
 	defer close(paths)
-	defer close(errorChannel)
-	var result []string = make([]string, 0)
 	var walkError error = filepath.WalkDir(root, func(path string, _ fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		} else if path == root {
 			return nil
 		}
-		result = append(result, path)
+		paths <- path
 		return nil
 	})
-	paths <- result
-	errorChannel <- walkError
+	if walkError != nil {
+		panic(gopolutils.NewNamedException(gopolutils.OSError, "%s", walkError.Error()))
+	}
 }
 
 // Recursively append each of the child entry paths to the directory.
-// If the entries can not be obtained, an [gopolutils.OSError] is returned.
+// If the root of the directory does not exist, a [gopolutils.FileNotFoundError] is returned.
+// If the type of the entry being read can not be obtained, a [gopolutils.IOError] is returned.
 func (directory *Directory) Read() *gopolutils.Exception {
-	var root string = directory.Root().String()
-	var pathsChannel chan []string = make(chan []string, 1)
-	var errorChannel chan error = make(chan error, 1)
-	go walkConcurrent(root, pathsChannel, errorChannel)
-	var paths []string = <-pathsChannel
-	var walkError error = <-errorChannel
-	if walkError != nil {
-		return gopolutils.NewNamedException(gopolutils.OSError, walkError.Error())
+	var root *Path = directory.Root()
+	if !root.Exists() {
+		return gopolutils.NewNamedException(gopolutils.FileNotFoundError, "The root of the directory '%s' does not exist.", root)
 	}
-	var i int
-	for i = range paths {
-		var path string = paths[i]
-		var entry *Entry = NewEntry(PathFrom(path))
-		entry.SetType(gopolutils.Must(assignType(entry.Path().String())))
+	var pathsChannel chan string = make(chan string, directory.Size())
+	go walkConcurrent(root.String(), pathsChannel)
+	var raw string
+	for raw = range pathsChannel {
+		var path *Path = PathFrom(raw)
+		var entryType EntryType
+		var except *gopolutils.Exception
+		entryType, except = assignType(raw)
+		if except != nil {
+			return except
+		}
+		var entry *Entry = NewEntryAs(entryType, path)
 		directory.Append(entry)
 	}
 	return nil
@@ -176,9 +193,10 @@ func getRelativePath(root, target *Path) *Path {
 
 // Append a given relative [Entry] path to the given destination [Directory].
 func assignRelative(destination *Directory, entries collections.View[*Entry]) {
-	var i gopolutils.Size
-	for i = range collections.Enumerate(entries) {
-		var entry *Entry = entries.Collect()[i]
+	var items []*Entry = entries.Collect()
+	var i int
+	for i = range items {
+		var entry *Entry = items[i]
 		var path *Path = destination.Root().Join(*entry.Path())
 		var absolute *Path = gopolutils.Must(path.Absolute())
 		var item *Entry = NewEntry(absolute)
@@ -191,9 +209,10 @@ func assignRelative(destination *Directory, entries collections.View[*Entry]) {
 // Returns a [collections.View] of [Entry]s based on the relative [Path] from the directory's root.
 func relativeCopyDirectory(base Directory) collections.View[*Entry] {
 	var result collections.Collection[*Entry] = collections.NewArray[*Entry]()
-	var i gopolutils.Size
-	for i = range collections.Enumerate(base.entries) {
-		var entry *Entry = base.Collect()[i]
+	var entries []*Entry = base.Collect()
+	var i int
+	for i = range entries {
+		var entry *Entry = entries[i]
 		var path *Path = getRelativePath(base.Root(), entry.Path())
 		var item *Entry = NewEntry(path)
 		item.SetType(entry.Type())
@@ -205,10 +224,12 @@ func relativeCopyDirectory(base Directory) collections.View[*Entry] {
 // Concurrently copy a given [Directory] to a destination [Directory].
 func copyDirectoryConcurrent(directory, destination Directory, exceptChannel chan<- *gopolutils.Exception) {
 	defer close(exceptChannel)
+	var entries []*Entry = directory.Collect()
+	var destinationEntries []*Entry = destination.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
-		var destinationEntry *Entry = destination.Collect()[i]
+	for i = range entries {
+		var item *Entry = entries[i]
+		var destinationEntry *Entry = destinationEntries[i]
 		var except *gopolutils.Exception = item.Copy(destinationEntry)
 		if except != nil {
 			exceptChannel <- except
@@ -229,7 +250,6 @@ func (directory Directory) Copy(destination *Directory) *gopolutils.Exception {
 			return except
 		}
 	}
-
 	var empty bool = destination.IsEmpty()
 	if empty {
 		var entries collections.View[*Entry] = relativeCopyDirectory(directory)
@@ -246,10 +266,11 @@ func (directory Directory) Copy(destination *Directory) *gopolutils.Exception {
 // Returns a representation of the directory as a string.
 func (directory Directory) String() string {
 	var buffer *strings.Builder = &strings.Builder{}
+	var entries []*Entry = directory.Collect()
 	var i int
-	for i = range directory.Collect() {
-		var item *Entry = directory.Collect()[i]
-		fmt.Fprintf(buffer, "%s%c%s - %s\n", directory.Root(), filepath.Separator, item.Path(), item.Type())
+	for i = range entries {
+		var item *Entry = entries[i]
+		fmt.Fprintf(buffer, "%s - %s\n", item.Path(), item.Type())
 	}
 	return buffer.String()
 }
