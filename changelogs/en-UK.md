@@ -1,4 +1,17 @@
 # Changelog
+## v1.46.0 - [[]]
+`Added`
+- `fayl`
+    - Added the `NewEntryAs` constructor to replace the `NewEntry(...).SetType(...)` idiom.
+    - Added the new `NoneType` to entry to denote an `unknown` entry type.
+
+`Removed`
+- `fayl`
+    - Removed `concurrency` from the `archive` module.
+
+`Fixed`
+- `fayl`
+    - The `byte` size of the `directory` is now calculated `correctly`.
 ## v1.45.0 - 2026-12-07
 `Added`
 - `collections`
