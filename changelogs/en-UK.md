@@ -1,5 +1,5 @@
 # Changelog
-## v1.46.0 - [[]]
+## v1.46.0 - 2026-12-14
 `Added`
 - `fayl`
     - Added the `NewEntryAs` constructor to replace the `NewEntry(...).SetType(...)` idiom.
