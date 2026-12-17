@@ -7,17 +7,46 @@ import (
 var _ Collection[any] = (*Deque[any])(nil)
 var _ Iterable[any] = (*Deque[any])(nil)
 
+const (
+	defaultCapacity gopolutils.Size = 64 // Default capacity for the deque.
+)
+
 // Representation of a double-ended queue.
 type Deque[Type any] struct {
+	capacity gopolutils.Size
 	*DoublyLinkedList[Type]
 }
 
 // Construct a new [Deque].
 // Returns a new [Deque] of nodes with a head and tail initially pointing to nil.
 func NewDeque[Type any]() *Deque[Type] {
-	var list *Deque[Type] = new(Deque[Type])
-	list.DoublyLinkedList = NewDoublyLinkedList[Type]()
-	return list
+	return NewSizedDeque[Type](defaultCapacity)
+}
+
+// Construct a new [Deque] with a given capacity.
+// Returns a new [Deque] of nodes with a given capacity and a head and tail initially pointing to nil.
+func NewSizedDeque[Type any](capacity gopolutils.Size) *Deque[Type] {
+	var deque *Deque[Type] = new(Deque[Type])
+	deque.DoublyLinkedList = NewDoublyLinkedList[Type]()
+	deque.capacity = capacity
+	return deque
+}
+
+// Append a given item into the deque.
+func (deque *Deque[Type]) Append(item Type) {
+	if deque.capacity == 0 {
+		return
+	} else if deque.IsFull() {
+		var except *gopolutils.Exception = deque.Remove(deque.Size() - 1)
+		if except != nil {
+			panic(except)
+		}
+	}
+	deque.DoublyLinkedList.Append(item)
+	var except *gopolutils.Exception = deque.Use(deque.Size() - 1)
+	if except != nil {
+		panic(except)
+	}
 }
 
 // Link a given [SingleNode] to the front of the [Deque].
@@ -47,4 +76,10 @@ func (list *Deque[Type]) Use(index gopolutils.Size) *gopolutils.Exception {
 	list.unlink(node)
 	list.linkFront(node)
 	return nil
+}
+
+// Determine if the list is full.
+// Returns true if the size of the list is equal to the given capacity of the list, else false.
+func (deque Deque[Type]) IsFull() bool {
+	return deque.size >= deque.capacity
 }
